@@ -21,7 +21,9 @@
 
   let nome = $state('');
   let cognome = $state('');
-  let classe = $state('');
+  let anno = $state('');
+  let sezione = $state('');
+  const classe = $derived(anno && sezione ? anno + sezione : '');
   let invio = $state(false);
   let errore = $state('');
   let avviso = $state('');
@@ -101,6 +103,7 @@
     e.preventDefault();
     errore = '';
     if (!nome.trim() || !cognome.trim()) { errore = 'Servono nome e cognome.'; return; }
+    if (!classe) { errore = 'Scegli anno e sezione della classe.'; return; }
     invio = true;
     const { data, error } = await supabase.rpc('festa_aggiungi', {
       g: gettone, p_nome: nome, p_cognome: cognome, p_classe: classe, p_accompagna: null,
@@ -109,7 +112,7 @@
     if (error) { errore = gestisci(error); return; }
     persone = [data, ...persone];
     avviso = `${data.nome} ${data.cognome} è dentro.`;
-    nome = ''; cognome = ''; classe = '';
+    nome = ''; cognome = ''; anno = ''; sezione = '';
     apriOspite(data.id);
   }
 
@@ -242,12 +245,24 @@
       {:else}
         <form class="pila" onsubmit={registra}>
           <h2>Nuovo ingresso</h2>
-          <div class="tre">
+          <div class="due">
             <input bind:this={campoNome} type="text" placeholder="Nome" autocomplete="off" autocapitalize="words" bind:value={nome} />
             <input type="text" placeholder="Cognome" autocomplete="off" autocapitalize="words" bind:value={cognome} />
-            <input class="classe" type="text" placeholder="Classe" autocomplete="off" autocapitalize="characters" maxlength="10" bind:value={classe} />
           </div>
-          <button class="btn btn-primario" disabled={invio}>{invio ? 'Registro…' : 'Registra interno'}</button>
+          <div class="classi" role="group" aria-label="Classe">
+            <span class="piccolo attenuato">Classe</span>
+            <div class="scelte">
+              {#each ['1', '2', '3', '4', '5'] as a}
+                <button type="button" class="scelta" class:attiva={anno === a} aria-pressed={anno === a} onclick={() => (anno = a)}>{a}</button>
+              {/each}
+            </div>
+            <div class="scelte">
+              {#each ['A', 'B', 'C', 'D', 'E'] as z}
+                <button type="button" class="scelta" class:attiva={sezione === z} aria-pressed={sezione === z} onclick={() => (sezione = z)}>{z}</button>
+              {/each}
+            </div>
+          </div>
+          <button class="btn btn-primario" disabled={invio}>{invio ? 'Registro…' : classe ? `Registra interno · ${classe}` : 'Registra interno'}</button>
         </form>
       {/if}
       {#if errore}<p class="errore" role="alert">{errore}</p>{/if}
@@ -335,11 +350,14 @@
   .dettagli { display: grid; margin-left: auto; text-align: right; }
   h2 { margin: 0; }
   .due, .tre { display: grid; gap: var(--s-2); grid-template-columns: 1fr 1fr; }
-  .tre { grid-template-columns: 1fr 1fr 90px; }
-  @media (max-width: 480px) {
-    .tre { grid-template-columns: 1fr 1fr; }
-    .tre .classe { grid-column: span 2; }
+  .classi { display: grid; gap: var(--s-2); }
+  .scelte { display: grid; grid-template-columns: repeat(5, 1fr); gap: var(--s-2); }
+  .scelta {
+    min-height: 44px; border-radius: var(--raggio-s); border: 1px solid var(--linea-forte);
+    background: var(--superficie); color: var(--testo); font: inherit; font-weight: 500; font-size: 18px; cursor: pointer;
+    transition: background var(--m-in) var(--ease), color var(--m-in) var(--ease);
   }
+  .scelta.attiva { background: var(--azione); color: var(--azione-su); border-color: var(--azione); }
   .errore { color: var(--errore); margin: var(--s-2) 0 0; }
   .ok { color: var(--ok); margin: var(--s-2) 0 0; }
   .elenco { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-2); }

@@ -45,7 +45,7 @@ create or replace function public.festa_imposta_pin(p text) returns void
 language sql security definer set search_path = public, extensions as $$
   insert into public.festa_config (id, pin_hash) values (1, extensions.crypt(p, extensions.gen_salt('bf', 8)))
   on conflict (id) do update set pin_hash = excluded.pin_hash;
-  delete from public.festa_postazioni;
+  delete from public.festa_postazioni where true;
 $$;
 revoke all on function public.festa_imposta_pin(text) from public, anon, authenticated;
 

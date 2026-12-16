@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="it"><head><meta charset="utf-8" />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@500..700&family=DM+Mono&display=swap" />
+<style>
+  body { margin: 0; width: 1200px; height: 630px; overflow: hidden; background: #f6f6f3; font-family: Gabarito, sans-serif;
+    background-image: radial-gradient(rgb(20 20 19 / 0.12) 1px, transparent 1.2px); background-size: 24px 24px; }
+  .testo { position: absolute; left: 64px; top: 70px; width: 430px; }
+  .sopra { font-family: 'DM Mono', monospace; color: #9e0000; letter-spacing: .05em; font-size: 22px; text-transform: uppercase; }
+  h1 { margin: 18px 0 0; font-size: 92px; line-height: .95; letter-spacing: -.04em; color: #141413; }
+  h1 span { position: relative; }
+  h1 svg { position: absolute; left: -2%; width: 104%; bottom: -14px; height: 26px; }
+  p { margin: 36px 0 0; font-size: 30px; color: #55554f; line-height: 1.25; }
+  .felpe { position: absolute; right: 10px; top: 60px; width: 720px; height: 560px; }
+  .felpe img { position: absolute; width: 400px; filter: drop-shadow(0 24px 26px rgb(0 0 0 / .2)); }
+  .a { left: 0; top: 70px; transform: rotate(-7deg); }
+  .b { left: 300px; top: 60px; transform: rotate(7deg); }
+  .c { left: 150px; top: 20px; z-index: 2; width: 430px !important; }
+</style></head>
+<body>
+  <div class="testo">
+    <div class="sopra">Felpa d’istituto</div>
+    <h1>Vota la <span>grafica<svg viewBox="0 0 300 24" preserveAspectRatio="none"><path d="M4 15 C 60 9, 140 8, 210 10 S 280 12, 296 9" fill="none" stroke="#9e0000" stroke-width="6" stroke-linecap="round"/></svg></span></h1>
+    <p>Sei proposte, bianca o nera.<br />Un voto a testa, senza registrarsi.</p>
+  </div>
+  <div class="felpe">
+    <img class="a" src="../../public/felpe/mockup/sirena-bianco-retro.webp" />
+    <img class="b" src="../../public/felpe/mockup/lumaca-barometro-bianco-retro.webp" />
+    <img class="c" src="../../public/felpe/mockup/atlante-vitruviano-nero-retro.webp" />
+  </div>
+</body></html>

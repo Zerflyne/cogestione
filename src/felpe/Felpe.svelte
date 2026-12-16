@@ -22,22 +22,14 @@
   let appenaVotato = $state(false);
 
   let attiva = $state(0);
-  let colore = $state(null); // null finché non si sceglie
-  const coloreVisto = $derived(colore ?? 'nero');
+  // Il colore serve solo a guardare: il voto vale per la grafica, bianca e nera insieme.
+  let colore = $state('nero');
+  const coloreVisto = $derived(colore);
   let conferma = $state(false);
   let invio = $state(false);
   let erroreVoto = $state('');
   let zoom = $state(null);
-  let suggerisci = $state(false);
-  let timerSuggerimento;
   function chiediConferma() {
-    if (!colore) {
-      suggerisci = false;
-      requestAnimationFrame(() => (suggerisci = true));
-      clearTimeout(timerSuggerimento);
-      timerSuggerimento = setTimeout(() => (suggerisci = false), 2600);
-      return;
-    }
     erroreVoto = '';
     conferma = true;
   }
@@ -111,7 +103,7 @@
     erroreVoto = '';
     const g = grafiche[attiva];
     try {
-      mioVoto = await inviaVoto(dispositivo, miaImpronta, g.codice, colore);
+      mioVoto = await inviaVoto(dispositivo, miaImpronta, g.codice);
       conferma = false;
       appenaVotato = true;
       fase = 'votato';
@@ -198,7 +190,7 @@
         Scegli la <span class="segnato">grafica<svg viewBox="0 0 300 24" preserveAspectRatio="none" aria-hidden="true"><path d="M4 15 C 60 9, 140 8, 210 10 S 280 12, 296 9" /></svg></span>
       </h1>
       <p class="sottotitolo attenuato" in:fly={{ y: 16, duration: lento ? 0 : 600, delay: 160 }}>
-        Scorri le {grafiche.length} proposte, scegli bianca o nera qui sotto e vota. Un voto a testa.
+        Scorri le {grafiche.length} proposte e vota la tua preferita. Guardala bianca o nera: il voto vale per tutte e due.
       </p>
     </section>
 
@@ -248,20 +240,17 @@
     </section>
 
     <div class="barra-voto">
-      {#if suggerisci}
-        <p class="suggerimento" transition:fly={{ y: 8, duration: lento ? 0 : 200 }}>Prima scegli: bianca o nera?</p>
-      {/if}
       <div class="barra-dentro">
-        <div class="interruttore" class:scuoti={suggerisci} role="radiogroup" aria-label="Colore della felpa" data-scelto={colore ?? ''}>
+        <div class="interruttore" role="radiogroup" aria-label="Guarda la felpa in" data-scelto={colore}>
           <span class="cursore" aria-hidden="true"></span>
           {#each ['bianco', 'nero'] as c (c)}
-            <button role="radio" aria-checked={colore === c} class="opzione" class:scelta={colore === c} onclick={() => ((colore = c), (suggerisci = false))}>
+            <button role="radio" aria-checked={colore === c} class="opzione" class:scelta={colore === c} onclick={() => (colore = c)}>
               <span class="campione {c}"></span>
               {NOMI_COLORE[c].replace(/^./, (l) => l.toUpperCase())}
             </button>
           {/each}
         </div>
-        <button class="btn btn-primario vota" class:spento={!colore} onclick={chiediConferma}>
+        <button class="btn btn-primario vota" onclick={chiediConferma}>
           Vota
           <svg class="freccia" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" /></svg>
         </button>
@@ -270,7 +259,10 @@
   {:else if fase === 'votato'}
     <section class="fatto">
       <div class="felpa-fatta" in:scale={{ start: 0.85, duration: lento ? 0 : 600, easing: backOut }}>
-        <Felpa grafica={mioVoto.grafica} colore={mioVoto.colore} />
+        <div class="coppia">
+          <Felpa grafica={mioVoto.grafica} colore="bianco" class="dietro" />
+          <Felpa grafica={mioVoto.grafica} colore="nero" class="davanti" />
+        </div>
         {#if appenaVotato && !lento}
           <div class="coriandoli" aria-hidden="true">
             {#each coriandoli as c, i (i)}
@@ -285,7 +277,7 @@
       </div>
       <h1 in:fly={{ y: 14, duration: lento ? 0 : 500, delay: 200 }}>{appenaVotato ? 'Voto registrato!' : 'Hai già votato'}</h1>
       <p class="attenuato" in:fly={{ y: 14, duration: lento ? 0 : 500, delay: 280 }}>
-        Hai scelto <strong>{nomeDi(mioVoto.grafica)}</strong> sulla felpa <strong>{NOMI_COLORE[mioVoto.colore]}</strong>.
+        Hai votato <strong>{nomeDi(mioVoto.grafica)}</strong>, nella versione bianca e in quella nera.
         {#if appenaVotato}Grazie! Ora dillo agli altri.{:else}Il voto non si può cambiare.{/if}
       </p>
       <div class="azioni" in:fly={{ y: 14, duration: lento ? 0 : 500, delay: 360 }}>
@@ -332,11 +324,14 @@
   <div class="velo" transition:fade={{ duration: 180 }} onclick={() => !invio && (conferma = false)} aria-hidden="true"></div>
   <div class="foglio" role="dialog" aria-modal="true" aria-labelledby="titolo-conferma" transition:fly={{ y: 400, duration: lento ? 0 : 340, easing: cubicOut }}>
     <span class="maniglia" aria-hidden="true"></span>
-    <div class="anteprima"><Felpa grafica={grafiche[attiva].codice} colore={colore} /></div>
+    <div class="anteprima coppia">
+      <Felpa grafica={grafiche[attiva].codice} colore="bianco" class="dietro" />
+      <Felpa grafica={grafiche[attiva].codice} colore="nero" class="davanti" />
+    </div>
     <div class="testo-conferma">
       <h2 id="titolo-conferma">Confermi il voto?</h2>
       <p class="attenuato">
-        <strong>{grafiche[attiva].nome}</strong> sulla felpa <strong>{NOMI_COLORE[colore]}</strong>. Dopo non si può cambiare.
+        Voti <strong>{grafiche[attiva].nome}</strong>: vale per la felpa bianca e per quella nera. Dopo non si può cambiare.
       </p>
     </div>
     {#if erroreVoto}
@@ -516,12 +511,6 @@
   }
   @keyframes sale { from { transform: translateY(100%); } }
   .barra-dentro { max-width: 608px; margin: 0 auto; display: flex; align-items: center; gap: var(--s-3); }
-  .suggerimento {
-    position: absolute; left: 50%; bottom: calc(100% + 8px); transform: translateX(-50%);
-    margin: 0; padding: 8px 14px; border-radius: 99px; white-space: nowrap;
-    background: var(--rosso); color: #fff; font-size: 14px; font-weight: 500;
-    box-shadow: var(--ombra-su);
-  }
   .interruttore {
     position: relative;
     flex: 1;
@@ -532,8 +521,6 @@
     background: var(--superficie-2);
     border: 1px solid var(--linea);
   }
-  .interruttore.scuoti { animation: scuoti 420ms ease; border-color: var(--rosso); }
-  @keyframes scuoti { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
   .cursore {
     position: absolute; top: 4px; bottom: 4px; left: 4px;
     width: calc(50% - 4px);
@@ -563,7 +550,11 @@
   .opzione.scelta .campione { animation: pop 380ms var(--ease-entra); }
   @keyframes pop { 40% { transform: scale(1.3); } }
   .vota { flex: none; min-height: 50px; border-radius: 99px; padding: 0 22px; }
-  .vota.spento { opacity: 0.5; }
+  /* Bianca e nera insieme: il voto vale per tutte e due. */
+  .coppia { position: relative; display: grid; }
+  .coppia :global(.felpa) { grid-area: 1 / 1; }
+  .coppia :global(.dietro) { transform: translateX(-16%) rotate(-6deg) scale(0.9); }
+  .coppia :global(.davanti) { transform: translateX(16%) rotate(4deg); }
 
   /* Foglio di conferma */
   .velo { position: fixed; inset: 0; z-index: 20; background: rgb(0 0 0 / 0.4); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); }
@@ -577,7 +568,7 @@
     display: grid; gap: var(--s-3);
   }
   .maniglia { justify-self: center; width: 40px; height: 5px; border-radius: 9px; background: var(--linea-forte); }
-  .anteprima { width: 150px; justify-self: center; }
+  .anteprima { width: 140px; justify-self: center; }
   .testo-conferma { text-align: center; }
   .testo-conferma h2 { margin: 0 0 var(--s-1); font-size: 22px; }
   .testo-conferma p { margin: 0; }
@@ -664,7 +655,7 @@
   .mini-interruttore .campione { width: 14px; height: 14px; }
 
   @media (prefers-reduced-motion: reduce) {
-    .vetrina.attiva .tocca, .caricamento, .barra-voto, .spunta, .interruttore.scuoti { animation: none; }
+    .vetrina.attiva .tocca, .caricamento, .barra-voto, .spunta { animation: none; }
     .segnato path, .spunta path { animation: none; stroke-dashoffset: 0; }
     .vetrina { transition: none; }
   }

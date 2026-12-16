@@ -40,5 +40,5 @@ async function rpc(nome, corpo) {
 }
 
 export const stato = (dispositivo, impronta) => rpc('felpe_stato', { p_dispositivo: dispositivo, p_impronta: impronta });
-export const vota = (dispositivo, impronta, grafica, colore) =>
-  rpc('felpe_vota', { p_dispositivo: dispositivo, p_impronta: impronta, p_grafica: grafica, p_colore: colore });
+export const vota = (dispositivo, impronta, grafica) =>
+  rpc('felpe_vota', { p_dispositivo: dispositivo, p_impronta: impronta, p_grafica: grafica });

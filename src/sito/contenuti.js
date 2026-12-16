@@ -7,20 +7,35 @@ export const contatti = {
   instagram: '', // solo il nome utente, senza @
 };
 
-// Il riquadro "In evidenza" accanto al titolo. Con null mostra la cogestione.
-export const inEvidenza = {
-  titolo: 'Felpa d’istituto',
-  badge: 'Votazione aperta',
-  testo: 'Sei grafiche, bianca o nera: scegli la tua. Un voto a testa, senza registrarsi.',
+// La prossima assemblea d'istituto, in evidenza in cima alla pagina. Il giorno dopo sparisce da sola.
+// data: AAAA-MM-GG. nota: una riga facoltativa (orari, ordine del giorno...).
+export const prossimaAssemblea = {
+  data: '2026-12-22',
+  nota: 'Orari e ordine del giorno in arrivo.',
+};
+
+// La votazione della felpa d'istituto. Con null la sezione sparisce dalla pagina.
+export const felpa = {
+  aperta: true,
+  titolo: 'Scegli la felpa d’istituto',
+  testo: 'Sei grafiche in gara. Guardale bianche o nere, vota la tua preferita: un voto a testa, senza registrarsi.',
   href: './felpe/',
-  vai: 'Vota ora',
+  // Le felpe che scorrono nella sezione: codice della grafica e colore.
+  vetrina: [
+    ['atlante-astronave', 'nero'],
+    ['sirena', 'bianco'],
+    ['lumaca-barometro', 'nero'],
+    ['torricelli-urlo', 'bianco'],
+    ['atlante-vitruviano', 'nero'],
+    ['ricchi-e-morti', 'bianco'],
+  ],
 };
 
 // I numeri di "Chi siamo". Niente nomi sul sito.
 export const numeri = [
   { valore: 4, testo: 'rappresentanti d’istituto, eletti dagli studenti ogni anno' },
   { valore: 500, testo: 'studenti circa, da ascoltare e rappresentare' },
-  { valore: 5, testo: 'giorni di cogestione, costruiti insieme' },
+  { valore: 6, testo: 'grafiche in gara per la felpa d’istituto' },
 ];
 
 // Formule che scorrono nel nastro: siamo pur sempre uno scientifico.
@@ -32,12 +47,6 @@ export const attivita = [
     disegno: 'megafono',
     titolo: 'Assemblee d’istituto',
     testo: 'Le organizziamo insieme a voi: temi, ospiti, spazi. E portiamo al Consiglio quello che ne esce.',
-  },
-  {
-    disegno: 'beuta',
-    titolo: 'Cogestione',
-    testo: 'Cinque giorni di corsi proposti dagli studenti. Ha una sezione tutta sua su questo sito.',
-    href: './cogestione/',
   },
   {
     disegno: 'compasso',

@@ -1,34 +1,25 @@
 <script>
-  // Il sito dei rappresentanti degli studenti: una pagina sola, con la cogestione come sezione a parte.
-  import { onMount } from 'svelte';
+  // Il sito dei rappresentanti degli studenti: una pagina sola.
   import Schizzo from '../componenti/Schizzo.svelte';
   import { appare, siAccende, conta, segue } from '../lib/azioni.js';
-  import { FASI, formatoData } from '../lib/etichette.js';
-  import { contatti, attivita, numeri, formule, inEvidenza } from './contenuti.js';
+  import { contatti, attivita, numeri, formule, prossimaAssemblea, felpa } from './contenuti.js';
 
-  // La fase della cogestione, letta da Supabase senza caricare tutta l'app.
-  // Se il database non risponde, la carta mostra solo il collegamento.
-  let fase = $state(null);
-  onMount(async () => {
-    const url = import.meta.env.VITE_SUPABASE_URL;
-    const chiave = import.meta.env.VITE_SUPABASE_ANON_KEY;
-    if (!url || !chiave) return;
-    try {
-      const r = await fetch(`${url}/rest/v1/impostazioni?id=eq.1&select=fase,proposte_apertura,proposte_chiusura,iscrizioni_chiusura`, {
-        headers: { apikey: chiave, Authorization: `Bearer ${chiave}` },
-        signal: AbortSignal.timeout(6000),
-      });
-      if (r.ok) fase = (await r.json())[0] ?? null;
-    } catch {}
-  });
-
-  const notaFase = $derived.by(() => {
-    if (!fase) return null;
-    if (fase.fase === 'proposte' && fase.proposte_chiusura) return `Le proposte chiudono il ${formatoData(fase.proposte_chiusura)}`;
-    if (fase.fase === 'chiusa' && fase.proposte_apertura) return `Le proposte aprono il ${formatoData(fase.proposte_apertura)}`;
-    if (fase.fase === 'iscrizioni' && fase.iscrizioni_chiusura) return `Le iscrizioni chiudono il ${formatoData(fase.iscrizioni_chiusura)}`;
-    return null;
-  });
+  // L'assemblea resta in evidenza fino alla fine del suo giorno.
+  const assemblea = (() => {
+    if (!prossimaAssemblea?.data) return null;
+    const giorno = new Date(prossimaAssemblea.data + 'T23:59:59');
+    if (Number.isNaN(giorno.getTime()) || giorno < new Date()) return null;
+    const fmt = (o) => giorno.toLocaleDateString('it-IT', o);
+    const oggi = new Date();
+    const mancano = Math.round((new Date(prossimaAssemblea.data + 'T00:00:00') - new Date(oggi.getFullYear(), oggi.getMonth(), oggi.getDate())) / 86400000);
+    return {
+      giorno: fmt({ day: 'numeric' }),
+      mese: fmt({ month: 'short' }).replace('.', ''),
+      esteso: fmt({ weekday: 'long', day: 'numeric', month: 'long' }),
+      quando: mancano === 0 ? 'oggi' : mancano === 1 ? 'domani' : `tra ${mancano} giorni`,
+      nota: prossimaAssemblea.nota,
+    };
+  })();
 
   // Pezzi della scena dell'eroe: dove stanno, quanto sono grandi e quanto seguono il puntatore.
   const pezzi = [
@@ -46,6 +37,7 @@
   ];
 
   const voci = [
+    ...(felpa ? [{ href: '#felpa', testo: 'Felpa' }] : []),
     { href: '#cosa', testo: 'Cosa facciamo' },
     { href: '#chi', testo: 'Chi siamo' },
     { href: '#contatti', testo: 'Contatti' },
@@ -68,8 +60,8 @@
         {/each}
       </ul>
     </nav>
-    <a class="btn btn-primario btn-s spinge" href="./cogestione/">
-      Cogestione
+    <a class="btn btn-primario btn-s spinge" href={felpa ? felpa.href : '#contatti'}>
+      {felpa ? 'Vota la felpa' : 'Scrivici'}
       <svg class="freccia" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" /></svg>
     </a>
   </div>
@@ -84,14 +76,16 @@
         <span class="riga-h" style="--i: 1"><span><span class="segnato">anche noi<Schizzo nome="sottolinea" class="sotto-segno" ritardo={900} durata={700} spessore={2.4} /></span>.</span></span>
       </h1>
       <p class="lead dopo" style="--i: 1">
-        Siamo i rappresentanti degli studenti. Portiamo le vostre idee al Consiglio d'istituto, organizziamo assemblee e
-        cogestione, e qui mettiamo tutto quello che serve sapere.
+        Siamo i rappresentanti degli studenti. Portiamo le vostre idee al Consiglio d'istituto, organizziamo le assemblee
+        e qui mettiamo tutto quello che serve sapere.
       </p>
       <div class="pulsanti dopo" style="--i: 2">
-        <a class="btn btn-primario btn-pieno-telefono" href="./cogestione/">
-          Vai alla cogestione
-          <svg class="freccia" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" /></svg>
-        </a>
+        {#if felpa}
+          <a class="btn btn-primario btn-pieno-telefono" href={felpa.href}>
+            Vota la felpa
+            <svg class="freccia" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" /></svg>
+          </a>
+        {/if}
         <a class="btn btn-secondario btn-pieno-telefono" href="#contatti">Scrivici</a>
       </div>
     </div>
@@ -107,35 +101,43 @@
           <span class="scritta" class:rosso={sc.rosso} style="--x: {sc.x}%; --y: {sc.y}%; --p: {sc.p}px; --i: {i + 2}">{sc.testo}</span>
         {/each}
       </div>
-      {#if inEvidenza}
-        <a class="pannello carta" href={inEvidenza.href} aria-label="{inEvidenza.vai}: {inEvidenza.titolo}">
-          <span class="pannello-testa">
-            <span class="etichetta">In evidenza</span>
-            {#if inEvidenza.badge}<span class="badge badge-approvata">{inEvidenza.badge}</span>{/if}
-          </span>
-          <span class="pannello-titolo">{inEvidenza.titolo}</span>
-          <span class="pannello-testo">{inEvidenza.testo}</span>
-          <span class="pannello-vai">
-            {inEvidenza.vai}
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" /></svg>
-          </span>
-        </a>
-      {:else}
-        <a class="pannello carta" href="./cogestione/" aria-label="Apri la sezione cogestione">
-          <span class="pannello-testa">
-            <span class="etichetta">In evidenza</span>
-            {#if fase}<span class="badge badge-in_revisione">{FASI[fase.fase] ?? fase.fase}</span>{/if}
-          </span>
-          <span class="pannello-titolo">Cogestione</span>
-          <span class="pannello-testo">
-            {notaFase ?? 'Proposte dei corsi, programma e iscrizioni: tutto nella sua sezione.'}
-          </span>
-          <span class="pannello-vai">
-            Apri la sezione
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" /></svg>
-          </span>
-        </a>
-      {/if}
+      <div class="bacheca">
+        {#if assemblea}
+          <a class="pannello carta assemblea" href="#contatti" aria-label="Prossima assemblea: {assemblea.esteso}">
+            <span class="foglio-calendario" aria-hidden="true">
+              <span class="mese">{assemblea.mese}</span>
+              <span class="giorno">{assemblea.giorno}</span>
+            </span>
+            <span class="assemblea-testo">
+              <span class="pannello-testa">
+                <span class="etichetta">Prossima assemblea</span>
+                <span class="badge badge-in_revisione">{assemblea.quando}</span>
+              </span>
+              <span class="pannello-titolo">{assemblea.esteso.replace(/^./, (l) => l.toUpperCase())}</span>
+              {#if assemblea.nota}<span class="pannello-testo">{assemblea.nota}</span>{/if}
+            </span>
+          </a>
+        {/if}
+        {#if felpa}
+          <a class="pannello carta felpa-pannello" href={felpa.href}>
+            <span class="felpa-mini" aria-hidden="true">
+              <img src="./felpe/mockup/sirena-bianco-retro.webp" alt="" class="m1" />
+              <img src="./felpe/mockup/atlante-astronave-nero-retro.webp" alt="" class="m2" />
+            </span>
+            <span class="assemblea-testo">
+              <span class="pannello-testa">
+                <span class="etichetta">Felpa d’istituto</span>
+                {#if felpa.aperta}<span class="badge badge-approvata">Votazione aperta</span>{/if}
+              </span>
+              <span class="pannello-titolo">Vota la grafica</span>
+              <span class="pannello-vai">
+                Vota ora
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" /></svg>
+              </span>
+            </span>
+          </a>
+        {/if}
+      </div>
     </div>
   </section>
 
@@ -149,13 +151,37 @@
     </div>
   </div>
 
+  {#if felpa}
+    <section class="sezione felpa-sezione" id="felpa" aria-labelledby="felpa-titolo">
+      <div class="testa-sezione">
+        <h2 id="felpa-titolo" use:appare>{felpa.titolo}</h2>
+        <p class="attenuato" use:appare>{felpa.testo}</p>
+      </div>
+      <a class="vetrina-felpe" href={felpa.href} aria-label="Vai alla votazione della felpa">
+        <div class="vetrina-scorre">
+          {#each [0, 1] as copia (copia)}
+            <ul aria-hidden={copia === 1}>
+              {#each felpa.vetrina as [grafica, colore] (grafica)}
+                <li><img src="./felpe/mockup/{grafica}-{colore}-retro.webp" alt="" loading="lazy" decoding="async" /></li>
+              {/each}
+            </ul>
+          {/each}
+        </div>
+      </a>
+      <a class="btn btn-primario btn-pieno-telefono" href={felpa.href} use:appare>
+        Vota la tua preferita
+        <svg class="freccia" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" /></svg>
+      </a>
+    </section>
+  {/if}
+
   <section class="sezione" id="cosa" aria-labelledby="cosa-titolo">
     <h2 id="cosa-titolo" use:appare>Cosa facciamo</h2>
     <ul class="attivita">
       {#each attivita as a, i (a.titolo)}
         <li use:appare={{ ritardo: i * 90 }}>
           <svelte:element this={a.href ? 'a' : 'div'} class="voce" class:carta-viva={a.href} href={a.href}>
-            <span class="icona"><Schizzo nome={a.disegno} ritardo={200 + i * 150} /></span>
+            <span class="icona"><Schizzo nome={a.disegno} ritardo={i * 80} /></span>
             <h3>{a.titolo}</h3>
             <p>{a.testo}</p>
             {#if a.href}
@@ -221,8 +247,7 @@
   <footer class="piede">
     <span>Rappresentanti degli studenti · IIS Evangelista Torricelli</span>
     <span class="piede-link">
-      <a href="./cogestione/">Cogestione</a>
-      <a href="./felpe/">Felpe</a>
+      <a href="./felpe/">Felpa</a>
       <a href="./privacy.html">Privacy</a>
     </span>
   </footer>
@@ -431,6 +456,66 @@
   .pannello-vai path,
   .vai path { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 
+  /* ── Bacheca: assemblea e felpa ── */
+  .bacheca { position: relative; display: grid; gap: var(--s-3); margin-top: -2%; margin-right: 8%; }
+  .bacheca .pannello { margin: 0; }
+  .bacheca .pannello:nth-child(2) { animation-delay: 260ms; }
+  /* Sul telefono la bacheca viene prima dei disegni: è la cosa da vedere subito. */
+  @media (max-width: 899px) {
+    .bacheca { margin: 0; order: -1; }
+    .scena { gap: var(--s-5); }
+  }
+  .assemblea,
+  .felpa-pannello { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--s-4); }
+  .assemblea-testo { display: grid; gap: var(--s-1); min-width: 0; }
+  .foglio-calendario {
+    display: grid;
+    width: 64px;
+    border-radius: var(--raggio);
+    overflow: hidden;
+    text-align: center;
+    background: var(--superficie);
+    border: 1.5px solid var(--testo);
+    box-shadow: 3px 3px 0 var(--rosso);
+    rotate: -4deg;
+  }
+  .foglio-calendario .mese { padding: 3px 0; background: var(--rosso); color: #fff; font: 600 12px/1.2 var(--mono); text-transform: uppercase; letter-spacing: 0.06em; }
+  .foglio-calendario .giorno { padding: 4px 0 6px; font: 600 30px/1 var(--serif); letter-spacing: -0.03em; }
+  .assemblea .badge { text-transform: none; }
+  .felpa-mini { position: relative; width: 64px; height: 64px; }
+  .felpa-mini img { position: absolute; width: 52px; filter: drop-shadow(0 6px 8px rgb(0 0 0 / 0.18)); }
+  .felpa-mini .m1 { left: -2px; top: 2px; rotate: -10deg; }
+  .felpa-mini .m2 { left: 16px; top: 8px; rotate: 8deg; }
+  .felpa-pannello .pannello-vai { margin-top: 0; padding-top: var(--s-1); border-top: 0; }
+
+  /* ── Felpa: le grafiche che scorrono ── */
+  .felpa-sezione { display: grid; justify-items: start; }
+  .felpa-sezione .testa-sezione { margin-bottom: var(--s-4); }
+  .felpa-sezione .testa-sezione p { max-width: 34em; }
+  .vetrina-felpe {
+    display: block;
+    background-image: none;
+    width: calc(100% + 2 * var(--s-4));
+    margin: 0 calc(var(--s-4) * -1) var(--s-5);
+    overflow: hidden;
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+    mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+  }
+  .vetrina-scorre { display: flex; width: max-content; animation: scorri 40s linear infinite; }
+  .vetrina-felpe:hover .vetrina-scorre { animation-play-state: paused; }
+  .vetrina-felpe ul { display: flex; margin: 0; padding: var(--s-4) 0 var(--s-6); list-style: none; }
+  .vetrina-felpe li { width: clamp(180px, 22vw, 260px); padding: 0 var(--s-2); }
+  .vetrina-felpe li:nth-child(odd) { rotate: -3deg; }
+  .vetrina-felpe li:nth-child(even) { rotate: 3deg; translate: 0 10px; }
+  .vetrina-felpe img { display: block; width: 100%; height: auto; filter: drop-shadow(0 14px 16px rgb(0 0 0 / 0.16)); }
+  @media (min-width: 640px) {
+    .vetrina-felpe { width: calc(100% + 2 * var(--s-5)); margin-left: calc(var(--s-5) * -1); margin-right: calc(var(--s-5) * -1); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .vetrina-scorre { animation: none; }
+    .vetrina-felpe { overflow-x: auto; }
+  }
+
   /* ── Sezioni ── */
   .sezione { padding: var(--s-8) 0; border-top: 1px solid var(--linea); }
   .sezione h2 { font-size: var(--t-h2); letter-spacing: -0.03em; margin: 0 0 var(--s-6); }
@@ -447,7 +532,7 @@
     .attivita { grid-template-columns: repeat(2, 1fr); gap: var(--s-4); }
   }
   @media (min-width: 1000px) {
-    .attivita { grid-template-columns: repeat(4, 1fr); }
+    .attivita { grid-template-columns: repeat(3, 1fr); }
   }
   .attivita li { display: grid; }
   .voce {
@@ -500,7 +585,7 @@
     pointer-events: none;
   }
   @media (min-width: 640px) {
-    .frase { padding: var(--s-9) 0 calc(var(--s-9) * 1.5); }
+    .frase { padding: var(--s-9) 0; }
     .frase p { font-size: clamp(40px, 3vw + 20px, 56px); }
   }
 

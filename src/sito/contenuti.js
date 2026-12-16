@@ -7,6 +7,15 @@ export const contatti = {
   instagram: '', // solo il nome utente, senza @
 };
 
+// Il riquadro "In evidenza" accanto al titolo. Con null mostra la cogestione.
+export const inEvidenza = {
+  titolo: 'Felpa d’istituto',
+  badge: 'Votazione aperta',
+  testo: 'Sei grafiche, bianca o nera: scegli la tua. Un voto a testa, senza registrarsi.',
+  href: './felpe/',
+  vai: 'Vota ora',
+};
+
 // I numeri di "Chi siamo". Niente nomi sul sito.
 export const numeri = [
   { valore: 4, testo: 'rappresentanti d’istituto, eletti dagli studenti ogni anno' },

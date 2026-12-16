@@ -4,7 +4,7 @@
   import Schizzo from '../componenti/Schizzo.svelte';
   import { appare, siAccende, conta, segue } from '../lib/azioni.js';
   import { FASI, formatoData } from '../lib/etichette.js';
-  import { contatti, attivita, numeri, formule } from './contenuti.js';
+  import { contatti, attivita, numeri, formule, inEvidenza } from './contenuti.js';
 
   // La fase della cogestione, letta da Supabase senza caricare tutta l'app.
   // Se il database non risponde, la carta mostra solo il collegamento.
@@ -107,20 +107,35 @@
           <span class="scritta" class:rosso={sc.rosso} style="--x: {sc.x}%; --y: {sc.y}%; --p: {sc.p}px; --i: {i + 2}">{sc.testo}</span>
         {/each}
       </div>
-      <a class="pannello carta" href="./cogestione/" aria-label="Apri la sezione cogestione">
-        <span class="pannello-testa">
-          <span class="etichetta">In evidenza</span>
-          {#if fase}<span class="badge badge-in_revisione">{FASI[fase.fase] ?? fase.fase}</span>{/if}
-        </span>
-        <span class="pannello-titolo">Cogestione</span>
-        <span class="pannello-testo">
-          {notaFase ?? 'Proposte dei corsi, programma e iscrizioni: tutto nella sua sezione.'}
-        </span>
-        <span class="pannello-vai">
-          Apri la sezione
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" /></svg>
-        </span>
-      </a>
+      {#if inEvidenza}
+        <a class="pannello carta" href={inEvidenza.href} aria-label="{inEvidenza.vai}: {inEvidenza.titolo}">
+          <span class="pannello-testa">
+            <span class="etichetta">In evidenza</span>
+            {#if inEvidenza.badge}<span class="badge badge-approvata">{inEvidenza.badge}</span>{/if}
+          </span>
+          <span class="pannello-titolo">{inEvidenza.titolo}</span>
+          <span class="pannello-testo">{inEvidenza.testo}</span>
+          <span class="pannello-vai">
+            {inEvidenza.vai}
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" /></svg>
+          </span>
+        </a>
+      {:else}
+        <a class="pannello carta" href="./cogestione/" aria-label="Apri la sezione cogestione">
+          <span class="pannello-testa">
+            <span class="etichetta">In evidenza</span>
+            {#if fase}<span class="badge badge-in_revisione">{FASI[fase.fase] ?? fase.fase}</span>{/if}
+          </span>
+          <span class="pannello-titolo">Cogestione</span>
+          <span class="pannello-testo">
+            {notaFase ?? 'Proposte dei corsi, programma e iscrizioni: tutto nella sua sezione.'}
+          </span>
+          <span class="pannello-vai">
+            Apri la sezione
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" /></svg>
+          </span>
+        </a>
+      {/if}
     </div>
   </section>
 
@@ -207,6 +222,7 @@
     <span>Rappresentanti degli studenti · IIS Evangelista Torricelli</span>
     <span class="piede-link">
       <a href="./cogestione/">Cogestione</a>
+      <a href="./felpe/">Felpe</a>
       <a href="./privacy.html">Privacy</a>
     </span>
   </footer>

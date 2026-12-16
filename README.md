@@ -21,6 +21,21 @@ Costo: 0 €. Le specifiche complete sono nel documento "Piattaforma cogestione 
 | Calendario, iscrizioni, assegnazione automatica | fase 2 |
 | Servizio d'ordine, notifiche | fase 3 |
 
+## Votazione delle felpe (/felpe/)
+
+Pagina pubblica, senza accesso: si scorrono le grafiche (mockup in `public/felpe/mockup/`, grafiche
+in alta risoluzione per lo zoom in `public/felpe/grafiche/`), si sceglie bianca o nera e si vota.
+Le grafiche in gara stanno nella tabella `felpe_grafiche` (codice = nome dei file).
+
+Un voto per persona, senza account: il voto è legato a un codice casuale salvato sul telefono in tre
+posti (localStorage, cookie, IndexedDB) e, sul server, a impronta del telefono + rete (hash, mai l'IP).
+Così non basta ricaricare, cancellare un dato o aprire la navigazione privata. Dettagli in
+`supabase/migrations/20261216000000_votazione_felpe.sql`.
+
+Risultati e impostazioni (apertura, chiusura automatica, risultati pubblici, chiusura definitiva)
+per i rappresentanti d'istituto: `/felpe/#risultati`, con lo stesso accesso della cogestione.
+Anteprima per WhatsApp: `node docs/anteprima-social/felpe.mjs`.
+
 ## Struttura
 
 ```

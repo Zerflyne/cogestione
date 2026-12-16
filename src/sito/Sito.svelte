@@ -60,7 +60,7 @@
         {/each}
       </ul>
     </nav>
-    <a class="btn btn-primario btn-s spinge" href={felpa ? felpa.href : '#contatti'}>
+    <a class="btn btn-primario btn-s spinge azione-barra" href={felpa ? felpa.href : '#contatti'}>
       {felpa ? 'Vota la felpa' : 'Scrivici'}
       <svg class="freccia" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" /></svg>
     </a>
@@ -273,6 +273,18 @@
     display: flex;
     align-items: center;
     gap: var(--s-6);
+  }
+  /* Sul telefono il pulsante in alto è una pillola compatta, centrata nella barra,
+     e non spinge mai la pagina oltre il bordo dello schermo. */
+  .azione-barra { flex: none; }
+  @media (max-width: 639px) {
+    .azione-barra { min-height: 38px; padding: 0 14px; border-radius: 99px; font-size: 14px; gap: 6px; }
+    .azione-barra .freccia { width: 14px; height: 14px; }
+    .logo { font-size: 17px; gap: 8px; min-width: 0; }
+    .logo svg { width: 26px; height: 26px; flex: none; }
+  }
+  @media (max-width: 359px) {
+    .logo span { display: none; }
   }
   .logo {
     display: inline-flex;

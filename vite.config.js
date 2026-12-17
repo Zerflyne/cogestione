@@ -6,6 +6,7 @@ import { resolve } from 'node:path';
 //   /             il sito dei rappresentanti (src/sito)
 //   /cogestione/  l'app della cogestione (src/pagine, src/lib), anche dentro l'app Tauri.
 //   /felpe/       votazione delle grafiche delle felpe, senza accesso (src/felpe).
+//   /votazioni/   elenco delle votazioni, con i risultati quando si chiudono (src/votazioni).
 // base './' fa funzionare gli stessi file con qualsiasi dominio e dentro Tauri.
 export default defineConfig({
   base: './',
@@ -20,6 +21,7 @@ export default defineConfig({
         sito: resolve(import.meta.dirname, 'index.html'),
         cogestione: resolve(import.meta.dirname, 'cogestione/index.html'),
         felpe: resolve(import.meta.dirname, 'felpe/index.html'),
+        votazioni: resolve(import.meta.dirname, 'votazioni/index.html'),
       },
     },
   },

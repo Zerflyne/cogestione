@@ -2,7 +2,14 @@
   // Il sito dei rappresentanti degli studenti: una pagina sola.
   import Schizzo from '../componenti/Schizzo.svelte';
   import { appare, siAccende, conta, segue } from '../lib/azioni.js';
-  import { contatti, attivita, numeri, formule, prossimaAssemblea, felpa } from './contenuti.js';
+  import AvvisoVotazione from './AvvisoVotazione.svelte';
+  import { contatti, attivita, numeri, formule, prossimaAssemblea, felpa, votazioni } from './contenuti.js';
+
+  // Dopo la chiusura della votazione i pulsanti della felpa portano ai risultati.
+  const felpaChiusa = !!votazioni?.[0] && Date.now() >= new Date(votazioni[0].chiusura).getTime();
+  const vaiFelpa = felpaChiusa
+    ? { href: './votazioni/', breve: 'Risultati felpa', lungo: 'Guarda chi ha vinto', titolo: 'Ecco i risultati', vai: 'Risultati' }
+    : { href: felpa?.href, breve: 'Vota la felpa', lungo: 'Vota la tua preferita', titolo: 'Vota la grafica', vai: 'Vota ora' };
 
   // L'assemblea resta in evidenza fino alla fine del suo giorno.
   const assemblea = (() => {
@@ -37,6 +44,7 @@
   ];
 
   const voci = [
+    ...(votazioni?.length ? [{ href: './votazioni/', testo: 'Votazioni' }] : []),
     ...(felpa ? [{ href: '#felpa', testo: 'Felpa' }] : []),
     { href: '#cosa', testo: 'Cosa facciamo' },
     { href: '#chi', testo: 'Chi siamo' },
@@ -60,8 +68,8 @@
         {/each}
       </ul>
     </nav>
-    <a class="btn btn-primario btn-s spinge azione-barra" href={felpa ? felpa.href : '#contatti'}>
-      {felpa ? 'Vota la felpa' : 'Scrivici'}
+    <a class="btn btn-primario btn-s spinge azione-barra" href={felpa ? vaiFelpa.href : '#contatti'}>
+      {felpa ? vaiFelpa.breve : 'Scrivici'}
       <svg class="freccia" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" /></svg>
     </a>
   </div>
@@ -81,8 +89,8 @@
       </p>
       <div class="pulsanti dopo" style="--i: 2">
         {#if felpa}
-          <a class="btn btn-primario btn-pieno-telefono" href={felpa.href}>
-            Vota la felpa
+          <a class="btn btn-primario btn-pieno-telefono" href={vaiFelpa.href}>
+            {vaiFelpa.breve}
             <svg class="freccia" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" /></svg>
           </a>
         {/if}
@@ -119,7 +127,7 @@
           </a>
         {/if}
         {#if felpa}
-          <a class="pannello carta felpa-pannello" href={felpa.href}>
+          <a class="pannello carta felpa-pannello" href={vaiFelpa.href}>
             <span class="felpa-mini" aria-hidden="true">
               <img src="./felpe/mockup/sirena-bianco-retro.webp" alt="" class="m1" />
               <img src="./felpe/mockup/atlante-astronave-nero-retro.webp" alt="" class="m2" />
@@ -127,11 +135,11 @@
             <span class="assemblea-testo">
               <span class="pannello-testa">
                 <span class="etichetta">Felpa d’istituto</span>
-                {#if felpa.aperta}<span class="badge badge-approvata">Votazione aperta</span>{/if}
+                {#if felpa.aperta && !felpaChiusa}<span class="badge badge-approvata">Votazione aperta</span>{:else if felpaChiusa}<span class="badge badge-in_revisione">Votazione chiusa</span>{/if}
               </span>
-              <span class="pannello-titolo">Vota la grafica</span>
+              <span class="pannello-titolo">{vaiFelpa.titolo}</span>
               <span class="pannello-vai">
-                Vota ora
+                {vaiFelpa.vai}
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" /></svg>
               </span>
             </span>
@@ -157,7 +165,7 @@
         <h2 id="felpa-titolo" use:appare>{felpa.titolo}</h2>
         <p class="attenuato" use:appare>{felpa.testo}</p>
       </div>
-      <a class="vetrina-felpe" href={felpa.href} aria-label="Vai alla votazione della felpa">
+      <a class="vetrina-felpe" href={vaiFelpa.href} aria-label="Vai alla votazione della felpa">
         <div class="vetrina-scorre">
           {#each [0, 1] as copia (copia)}
             <ul aria-hidden={copia === 1}>
@@ -168,8 +176,8 @@
           {/each}
         </div>
       </a>
-      <a class="btn btn-primario btn-pieno-telefono" href={felpa.href} use:appare>
-        Vota la tua preferita
+      <a class="btn btn-primario btn-pieno-telefono" href={vaiFelpa.href} use:appare>
+        {vaiFelpa.lungo}
         <svg class="freccia" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" /></svg>
       </a>
     </section>
@@ -244,9 +252,12 @@
     </div>
   </section>
 
+  <AvvisoVotazione />
+
   <footer class="piede">
     <span>Rappresentanti degli studenti · IIS Evangelista Torricelli</span>
     <span class="piede-link">
+      <a href="./votazioni/">Votazioni</a>
       <a href="./felpe/">Felpa</a>
       <a href="./privacy.html">Privacy</a>
     </span>

@@ -31,6 +31,22 @@ export const felpa = {
   ],
 };
 
+// Le votazioni della pagina /votazioni/ e del pop-up in homepage, dalla più recente.
+// chiusura: quando si chiude da sola (deve coincidere con felpe_config.chiusura nel database).
+// I risultati compaiono sulla pagina solo dopo la chiusura.
+export const votazioni = [
+  {
+    id: 'felpe-2027',
+    tipo: 'felpe',
+    titolo: 'La felpa d’istituto',
+    domanda: 'Quale grafica sulla felpa?',
+    testo: 'Sei grafiche in gara, un voto a testa. Vale la grafica: bianca o nera fa lo stesso.',
+    testoRisultati: 'La grafica vincente va sulla felpa, bianca e nera.',
+    href: '../felpe/',
+    chiusura: '2027-01-08T00:00:00+01:00', // fine del 7 gennaio
+  },
+];
+
 // I numeri di "Chi siamo". Niente nomi sul sito.
 export const numeri = [
   { valore: 4, testo: 'rappresentanti d’istituto, eletti dagli studenti ogni anno' },

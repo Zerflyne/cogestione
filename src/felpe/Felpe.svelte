@@ -20,6 +20,9 @@
   let risultati = $state(null);
   let mioVoto = $state(null);
   let appenaVotato = $state(false);
+  // Dopo il voto (o a votazione chiusa) le grafiche si possono ancora sfogliare, senza votare.
+  let sfoglia = $state(false);
+  const galleria = $derived(fase === 'vota' || sfoglia);
 
   let attiva = $state(0);
   // Il colore serve solo a guardare: il voto vale per la grafica, bianca e nera insieme.
@@ -89,11 +92,28 @@
     giostra.scrollTo({ left: el.offsetLeft - (giostra.clientWidth - el.offsetWidth) / 2, behavior: lento ? 'auto' : 'smooth' });
   }
   $effect(() => {
-    if (fase === 'vota' && giostra) tick().then(suScorri);
+    if (galleria && giostra) tick().then(suScorri);
   });
 
+  async function apriSfoglia() {
+    sfoglia = true;
+    scrollTo({ top: 0, behavior: 'auto' });
+    await tick();
+    // Si parte dalla grafica votata, se c'è.
+    const i = grafiche.findIndex((g) => g.codice === mioVoto?.grafica);
+    const el = giostra?.children[i];
+    if (el) giostra.scrollTo({ left: el.offsetLeft - (giostra.clientWidth - el.offsetWidth) / 2, behavior: 'auto' });
+    suScorri();
+  }
+  function chiudiSfoglia() {
+    sfoglia = false;
+    zoom = null;
+    lato = 'retro';
+    scrollTo({ top: 0, behavior: 'auto' });
+  }
+
   function tasti(e) {
-    if (fase !== 'vota' || conferma || zoom) return;
+    if (!galleria || conferma || zoom) return;
     if (e.key === 'ArrowRight') vaiA(Math.min(grafiche.length - 1, attiva + 1));
     if (e.key === 'ArrowLeft') vaiA(Math.max(0, attiva - 1));
   }
@@ -106,6 +126,7 @@
       mioVoto = await inviaVoto(dispositivo, miaImpronta, g.codice);
       conferma = false;
       appenaVotato = true;
+      sfoglia = false;
       fase = 'votato';
       scrollTo({ top: 0, behavior: lento ? 'auto' : 'smooth' });
     } catch (e) {
@@ -158,7 +179,7 @@
 
 <svelte:window onkeydown={tasti} />
 
-<div class="pagina-felpe" class:con-barra={fase === 'vota'}>
+<div class="pagina-felpe" class:con-barra={galleria}>
   <header class="testa">
     <a class="marchio" href="../" aria-label="Studenti Torricelli, sito dei rappresentanti">
       <svg viewBox="0 0 64 64" width="26" height="26" aria-hidden="true">
@@ -167,7 +188,7 @@
       </svg>
       <span>Studenti Torricelli</span>
     </a>
-    {#if dataChiusura && (fase === 'vota' || fase === 'carico')}
+    {#if dataChiusura && !sfoglia && (fase === 'vota' || fase === 'carico')}
       <span class="scadenza">si vota fino a<br /><strong>{dataChiusura}</strong></span>
     {/if}
   </header>
@@ -183,7 +204,19 @@
       <p class="attenuato">{errore}</p>
       <button class="btn btn-primario" onclick={carica}>Riprova</button>
     </section>
-  {:else if fase === 'vota'}
+  {:else if galleria}
+    {#if sfoglia}
+      <section class="intro">
+        <p class="sopratitolo" in:fly={{ y: 10, duration: lento ? 0 : 500 }}>Felpa d’istituto {new Date().getFullYear()}/{(new Date().getFullYear() + 1) % 100}</p>
+        <h1 in:fly={{ y: 16, duration: lento ? 0 : 600, delay: 80 }}>
+          Le <span class="segnato">grafiche<svg viewBox="0 0 300 24" preserveAspectRatio="none" aria-hidden="true"><path d="M4 15 C 60 9, 140 8, 210 10 S 280 12, 296 9" /></svg></span>
+        </h1>
+        <p class="sottotitolo attenuato" in:fly={{ y: 16, duration: lento ? 0 : 600, delay: 160 }}>
+          {#if mioVoto}Hai già votato <strong>{nomeDi(mioVoto.grafica)}</strong>: qui puoi riguardare tutte le {grafiche.length} proposte, bianche o nere.
+          {:else}Riguarda tutte le {grafiche.length} proposte, bianche o nere.{/if}
+        </p>
+      </section>
+    {:else}
     <section class="intro">
       <p class="sopratitolo" in:fly={{ y: 10, duration: lento ? 0 : 500 }}>Felpa d’istituto {new Date().getFullYear()}/{(new Date().getFullYear() + 1) % 100}</p>
       <h1 in:fly={{ y: 16, duration: lento ? 0 : 600, delay: 80 }}>
@@ -193,6 +226,7 @@
         Scorri le {grafiche.length} proposte e vota la tua preferita. Guardala bianca o nera: il voto vale per tutte e due.
       </p>
     </section>
+    {/if}
 
     <section class="palco" aria-label="Grafiche proposte">
       <div class="giostra" bind:this={giostra} onscroll={suScorri}>
@@ -222,6 +256,7 @@
             <figcaption>
               <span class="numero">{String(i + 1).padStart(2, '0')}</span>
               {g.nome}
+              {#if sfoglia && mioVoto?.grafica === g.codice}<span class="tuo-voto">Il tuo voto</span>{/if}
             </figcaption>
           </figure>
         {/each}
@@ -250,10 +285,17 @@
             </button>
           {/each}
         </div>
-        <button class="btn btn-primario vota" onclick={chiediConferma}>
-          Vota
-          <svg class="freccia" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" /></svg>
-        </button>
+        {#if sfoglia}
+          <button class="btn btn-secondario vota" onclick={chiudiSfoglia}>
+            <svg class="freccia indietro" viewBox="0 0 16 16" aria-hidden="true"><path d="M13 8H3M7 4L3 8l4 4" /></svg>
+            Indietro
+          </button>
+        {:else}
+          <button class="btn btn-primario vota" onclick={chiediConferma}>
+            Vota
+            <svg class="freccia" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" /></svg>
+          </button>
+        {/if}
       </div>
     </div>
   {:else if fase === 'votato'}
@@ -284,8 +326,9 @@
         <button class="btn btn-primario" onclick={condividi}>
           {condiviso ? 'Link copiato' : 'Manda il link a un amico'}
         </button>
-        <a class="btn btn-secondario" href="../">Sito dei rappresentanti</a>
+        <button class="btn btn-secondario" onclick={apriSfoglia}>Rivedi le grafiche</button>
       </div>
+      <a class="link-sito" href="../" in:fly={{ y: 14, duration: lento ? 0 : 500, delay: 400 }}>Sito dei rappresentanti</a>
       {#if risultati}
         <div class="carta risultati" in:fade={{ delay: 400 }}>
           <h2>Come sta andando</h2>
@@ -304,7 +347,10 @@
         Capita quando due amici hanno lo stesso modello di telefono e sono sulla stessa Wi‑Fi. Spegni la Wi‑Fi, usa i dati
         mobili e ricarica la pagina.
       </div>
-      <button class="btn btn-secondario" onclick={carica}>Ricarica</button>
+      <div class="azioni">
+        <button class="btn btn-secondario" onclick={carica}>Ricarica</button>
+        <button class="btn btn-secondario" onclick={apriSfoglia}>Rivedi le grafiche</button>
+      </div>
     </section>
   {:else if fase === 'chiusa'}
     <section class="centro" in:fade>
@@ -315,7 +361,10 @@
       {:else}
         <p class="attenuato">Grazie a chi ha votato. I risultati arrivano presto dai rappresentanti.</p>
       {/if}
-      <a class="btn btn-secondario" href="../">Sito dei rappresentanti</a>
+      <div class="azioni">
+        <button class="btn btn-secondario" onclick={apriSfoglia}>Rivedi le grafiche</button>
+        <a class="btn btn-secondario" href="../">Sito dei rappresentanti</a>
+      </div>
     </section>
   {/if}
 </div>
@@ -471,6 +520,12 @@
   .chip svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; transition: transform 500ms var(--ease); }
   .chip[aria-pressed='true'] svg { transform: rotate(180deg); }
   figcaption { font-family: var(--serif); font-weight: 600; font-size: 20px; letter-spacing: -0.01em; text-align: center; }
+  .tuo-voto {
+    display: block; width: fit-content; margin: 6px auto 0; padding: 2px 10px; border-radius: 99px;
+    font-family: var(--mono); font-weight: 400; font-size: 11px; letter-spacing: 0.04em; text-transform: uppercase;
+    color: var(--rosso); border: 1px solid currentColor;
+  }
+  .link-sito { display: inline-block; margin-top: var(--s-3); font-size: 14px; color: var(--testo-2); text-decoration: underline; text-underline-offset: 3px; }
   figcaption .numero { display: block; font-family: var(--mono); font-weight: 400; font-size: 12px; color: var(--testo-3); }
 
   .freccia-giostra {
@@ -549,6 +604,7 @@
   .campione.nero { background: #1b1b1a; }
   .opzione.scelta .campione { animation: pop 380ms var(--ease-entra); }
   @keyframes pop { 40% { transform: scale(1.3); } }
+  .btn:hover:not(:disabled) .freccia.indietro { transform: translateX(-3px); }
   .vota { flex: none; min-height: 50px; border-radius: 99px; padding: 0 22px; }
   /* Bianca e nera insieme: il voto vale per tutte e due. */
   .coppia { position: relative; display: grid; }
@@ -601,7 +657,7 @@
     100% { opacity: 0; transform: translate(var(--x), calc(var(--y) + 120px)) rotate(var(--giro)) scale(1); }
   }
   .fatto .azioni a.btn-secondario { color: var(--testo); }
-  .fatto .azioni { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s-2); margin-top: var(--s-2); }
+  .centro .azioni, .fatto .azioni { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s-2); margin-top: var(--s-2); }
   .risultati { width: 100%; text-align: left; margin-top: var(--s-5); }
   .risultati h2 { margin: 0 0 var(--s-3); }
 
